@@ -48,7 +48,7 @@ recipe from the page you're looking at:
    ```js
    var ld = Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(function (s) { return s.textContent; });
    var hasRecipe = ld.some(function (t) { return /"Recipe"/.test(t); });
-   completion(JSON.stringify({ url: location.href, title: document.title, ld: ld, text: hasRecipe ? '' : document.body.innerText.slice(0, 50000) }));
+   completion('SCRAPS:' + JSON.stringify({ url: location.href, title: document.title, ld: ld, text: hasRecipe ? '' : document.body.innerText.slice(0, 50000) }));
    ```
 4. Add **Copy to Clipboard** below it.
 5. Tap the **ⓘ** (or the shortcut's settings) and turn on **Show in Share Sheet**.

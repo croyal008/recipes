@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.8';
+const VERSION = '1.9';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -324,7 +324,7 @@ async function runImport(fn) {
   } catch (e) {
     console.error(e);
     s.parentElement.dataset.locked = '';
-    s.innerHTML = `<div class="grab"></div><h2 class="sheet-title">Couldn't import that</h2><p class="sheet-text">${esc(claudeErrorMessage(e))}</p>
+    s.innerHTML = `<div class="grab"></div><h2 class="sheet-title">Couldn't import that</h2><p class="sheet-text">${esc(claudeErrorMessage(e))}</p>${e.details ? `<p class="sheet-text small">${esc(e.details)}</p>` : ''}
       <div class="sheet-actions"><button class="btn ghost" id="manualBtn">Paste text</button><button class="btn primary" id="okBtn">OK</button></div>`;
     $('#okBtn', s).onclick = () => closeSheets();
     $('#manualBtn', s).onclick = () => openTextSheet();

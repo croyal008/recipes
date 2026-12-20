@@ -206,7 +206,7 @@ export function recipeFromHtml(html, url) {
 
 // Pasted recipe data: raw schema.org JSON, or {url, ld: [json strings]} from the "Copy Recipe" shortcut.
 export function recipeFromJsonText(text) {
-  const t = String(text || '').trim();
+  const t = String(text || '').trim().replace(/^SCRAPS:/, '');
   if (!/^[{[]/.test(t)) return null;
   let data;
   try { data = JSON.parse(t); } catch { return null; }

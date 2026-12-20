@@ -30,13 +30,25 @@ async function fetchWithTimeout(url, ms = 15000, opts = {}) {
 const looksBlocked = (html) => /just a moment|cf-browser-verification|attention required|access denied|captcha/i.test(html.slice(0, 3000)) && !/application\/ld\+json/i.test(html);
 
 // Ask every relay at once and use the first good answer, so a dead relay doesn't make you wait.
+// What each one answered is kept, to show when an import fails.
+let lastTries = [];
 export async function fetchPage(url) {
-  const tries = relays().map(async r => {
-    const res = await fetchWithTimeout(r.url(url), r.timeout || 15000, r.headers ? { headers: r.headers } : {});
-    if (!res.ok) throw new Error(String(res.status));
-    const html = await res.text();
-    if (html.length > 500 && /<html|<head|<body/i.test(html) && !looksBlocked(html)) return html;
-    throw new Error('not a page');
+  const own = (settings.get().proxy || '').trim();
+  const names = relays().map((r, i) => (own && i === 0) ? 'Your relay' : (new URL(r.url('x')).hostname.replace(/^api\./, '')));
+  lastTries = names.map(n => `${n}: no answer`);
+  const tries = relays().map(async (r, i) => {
+    try {
+      const res = await fetchWithTimeout(r.url(url), r.timeout || 15000, r.headers ? { headers: r.headers } : {});
+      if (!res.ok) throw new Error(`error ${res.status}`);
+      const html = await res.text();
+      if (html.length < 500 || !/<html|<head|<body/i.test(html)) throw new Error('empty page');
+      if (looksBlocked(html)) throw new Error('blocked by the site');
+      lastTries[i] = `${names[i]}: ok`;
+      return html;
+    } catch (e) {
+      lastTries[i] = `${names[i]}: ${e.name === 'AbortError' ? 'timed out' : e.message === 'Failed to fetch' || e.name === 'TypeError' ? "couldn't connect" : e.message}`;
+      throw e;
+    }
   });
   try { return await Promise.any(tries); } catch { return null; }
 }
@@ -219,9 +231,11 @@ export async function importFromUrl(url, progress = () => {}) {
     const r = await askClaude([{ type: 'text', text: `Get the recipe from this page: ${url}` }], { useWebFetch: true });
     return { recipe: { ...r, source: url, sourceName: siteName(url) }, via: 'claude' };
   }
-  throw new Error(html || md
+  const err = new Error(html || md
     ? "Couldn't find a recipe on that page. Open it in Safari, copy the recipe, and use Paste text instead."
     : "This site blocks apps from reading its pages. Open it in Safari, copy the recipe, and use Paste text instead.");
+  err.details = lastTries.join(' · ');
+  throw err;
 }
 
 // The recipe title in a copied web page: usually just above the rating or byline.
@@ -240,7 +254,7 @@ export async function importFromText(text, progress = () => {}) {
   if (fromData) return { recipe: fromData, via: 'page' };
   // From the "Copy Recipe" shortcut on a page without recipe data: use its page text.
   let payload = null;
-  try { payload = JSON.parse(text); } catch { /* plain text */ }
+  try { payload = JSON.parse(text.trim().replace(/^SCRAPS:/, '')); } catch { /* plain text */ }
   if (payload && typeof payload.text === 'string' && payload.text.trim()) {
     const { url = '', title = '' } = payload;
     if (hasClaude()) {
