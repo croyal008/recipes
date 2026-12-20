@@ -6,15 +6,17 @@ const enc = encodeURIComponent;
 const abs = (p) => new URL(p, location.href).href;
 
 // Recipe sites don't allow other sites to read their pages directly from the browser,
-// so pages are fetched through a CORS proxy. Your own proxy (Settings) is tried first.
-function proxies() {
+// so pages are fetched through a relay. Your own relay (Settings) is tried first, then
+// Jina Reader (renders the page like a browser), then plain public CORS proxies.
+function relays() {
   const list = [];
   const own = (settings.get().proxy || '').trim();
-  if (own) list.push(u => own.includes('{url}') ? own.replace('{url}', enc(u)) : own + enc(u));
+  if (own) list.push({ url: u => own.includes('{url}') ? own.replace('{url}', enc(u)) : own + enc(u) });
   list.push(
-    u => `https://api.allorigins.win/raw?url=${enc(u)}`,
-    u => `https://api.codetabs.com/v1/proxy?quest=${enc(u)}`,
-    u => `https://corsproxy.io/?url=${enc(u)}`,
+    { url: u => `https://r.jina.ai/${u}`, headers: { 'X-Return-Format': 'html' }, timeout: 30000 },
+    { url: u => `https://api.allorigins.win/raw?url=${enc(u)}` },
+    { url: u => `https://api.codetabs.com/v1/proxy?quest=${enc(u)}` },
+    { url: u => `https://corsproxy.io/?url=${enc(u)}` },
   );
   return list;
 }
@@ -25,22 +27,34 @@ async function fetchWithTimeout(url, ms = 15000, opts = {}) {
   try { return await fetch(url, { ...opts, signal: ctl.signal }); } finally { clearTimeout(t); }
 }
 
+const looksBlocked = (html) => /just a moment|cf-browser-verification|attention required|access denied|captcha/i.test(html.slice(0, 3000)) && !/application\/ld\+json/i.test(html);
+
 export async function fetchPage(url) {
-  for (const p of proxies()) {
+  for (const r of relays()) {
     try {
-      const res = await fetchWithTimeout(p(url));
+      const res = await fetchWithTimeout(r.url(url), r.timeout || 15000, r.headers ? { headers: r.headers } : {});
       if (!res.ok) continue;
       const html = await res.text();
-      if (html.length > 500 && /<html|<head|<body/i.test(html)) return html;
+      if (html.length > 500 && /<html|<head|<body/i.test(html) && !looksBlocked(html)) return html;
     } catch { /* try the next one */ }
   }
   return null;
 }
 
+// Readable text of a page (Jina Reader's markdown), used when no relay returned the HTML.
+export async function fetchPageText(url) {
+  try {
+    const res = await fetchWithTimeout(`https://r.jina.ai/${url}`, 30000);
+    if (!res.ok) return null;
+    const text = await res.text();
+    return text.length > 300 ? text : null;
+  } catch { return null; }
+}
+
 // Save the recipe photo on the device so it shows offline.
 export async function downloadImage(url) {
   if (!url) return null;
-  const tries = [url, ...proxies().map(p => p(url))];
+  const tries = [url, ...relays().filter(r => !r.headers).map(r => r.url(url))];
   for (const u of tries) {
     try {
       const res = await fetchWithTimeout(u, 12000);
@@ -151,6 +165,25 @@ export function claudeErrorMessage(e) {
   return e?.message || 'Something went wrong.';
 }
 
+// ---------- Markdown helpers (Jina Reader output) ----------
+function markdownImage(md) {
+  const m = md.match(/!\[[^\]]*\]\((https?:[^)\s]+\.(?:jpe?g|png|webp)[^)\s]*)\)/i);
+  return m ? m[1] : '';
+}
+function markdownToText(md) {
+  // Start at the recipe card if we can find it, to skip the story above it.
+  const lines = md.replace(/^(Title|URL Source|Markdown Content):.*$/gim, '').split('\n');
+  const title = (md.match(/^Title:\s*(.+)$/im) || [])[1] || '';
+  let start = lines.findIndex(l => /^\s*#*\s*ingredients\b/i.test(l.replace(/[*_]/g, '')));
+  if (start > 0) start = Math.max(0, start);
+  let slice = start >= 0 ? lines.slice(start) : lines;
+  const end = slice.findIndex((l, i) => i > 5 && /^\W*(nutrition|did you make|leave a (comment|review)|comments|reader interactions|more recipes|you may also like)/i.test(l));
+  if (end > 0) slice = slice.slice(0, end);
+  const body = slice
+    .map(l => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*/, '').replace(/^\s*[-*+]\s+/, '').replace(/[*_`]/g, '').replace(/^\s*(\d+)\.\s+/, '$1. ').trim());
+  return [title.replace(/\s*[|–-].*$/, ''), ...body].join('\n');
+}
+
 // ---------- Importers ----------
 export async function importFromUrl(url, progress = () => {}) {
   url = url.trim();
@@ -167,6 +200,17 @@ export async function importFromUrl(url, progress = () => {}) {
       return { recipe: { ...r2, imageUrl: p.image, source: url, sourceName: siteName(url) }, via: 'claude' };
     }
     throw new Error("This page doesn't have a recipe in a standard format. Add an Anthropic API key in Settings to let Claude read it, or paste the recipe text instead.");
+  }
+  progress('Trying another way in…');
+  const md = await fetchPageText(url);
+  if (md) {
+    if (hasClaude()) {
+      progress('Asking Claude to read the page…');
+      const r2 = await askClaude([{ type: 'text', text: `Page: ${url}\n\n${md.slice(0, 60000)}` }]);
+      return { recipe: { ...r2, imageUrl: markdownImage(md), source: url, sourceName: siteName(url) }, via: 'claude' };
+    }
+    const r3 = recipeFromText(markdownToText(md));
+    if (r3.ingredients.length && r3.steps.length) return { recipe: { ...r3, imageUrl: markdownImage(md), source: url, sourceName: siteName(url) }, via: 'text' };
   }
   if (hasClaude()) {
     progress('Asking Claude to open the page…');
