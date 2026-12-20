@@ -29,16 +29,16 @@ async function fetchWithTimeout(url, ms = 15000, opts = {}) {
 
 const looksBlocked = (html) => /just a moment|cf-browser-verification|attention required|access denied|captcha/i.test(html.slice(0, 3000)) && !/application\/ld\+json/i.test(html);
 
+// Ask every relay at once and use the first good answer, so a dead relay doesn't make you wait.
 export async function fetchPage(url) {
-  for (const r of relays()) {
-    try {
-      const res = await fetchWithTimeout(r.url(url), r.timeout || 15000, r.headers ? { headers: r.headers } : {});
-      if (!res.ok) continue;
-      const html = await res.text();
-      if (html.length > 500 && /<html|<head|<body/i.test(html) && !looksBlocked(html)) return html;
-    } catch { /* try the next one */ }
-  }
-  return null;
+  const tries = relays().map(async r => {
+    const res = await fetchWithTimeout(r.url(url), r.timeout || 15000, r.headers ? { headers: r.headers } : {});
+    if (!res.ok) throw new Error(String(res.status));
+    const html = await res.text();
+    if (html.length > 500 && /<html|<head|<body/i.test(html) && !looksBlocked(html)) return html;
+    throw new Error('not a page');
+  });
+  try { return await Promise.any(tries); } catch { return null; }
 }
 
 // Readable text of a page (Jina Reader's markdown), used when no relay returned the HTML.
