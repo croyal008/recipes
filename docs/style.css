@@ -248,3 +248,9 @@ select.field { background-image: linear-gradient(45deg, transparent 50%, var(--m
 .version { text-align: center; color: var(--muted); font-size: 12px; margin: 28px 0 0; opacity: .8; }
 .sheet-text.small { font-size: 14px; margin-top: -8px; color: var(--muted); }
 .set-status .err { color: #c0392b; }
+
+/* No double-tap zoom or accidental text selection when tapping around */
+html { touch-action: manipulation; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, a, label, .chip, .card, .ings li, .steps li, .seg, .add-opt, .row, .stepper { touch-action: manipulation; -webkit-touch-callout: none; }
+input, textarea, select, .r-desc, .notes p { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
