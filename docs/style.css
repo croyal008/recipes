@@ -244,3 +244,4 @@ select.field { background-image: linear-gradient(45deg, transparent 50%, var(--m
 .add-photo { position: absolute; right: 16px; bottom: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.85); color: #221d17; font-size: 13.5px; font-weight: 600; }
 .chips.dim { opacity: .4; }
 .version { text-align: center; color: var(--muted); font-size: 12px; margin: 28px 0 0; opacity: .8; }
+.sheet-text.small { font-size: 14px; margin-top: -8px; color: var(--muted); }

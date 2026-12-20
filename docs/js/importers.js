@@ -1,5 +1,5 @@
 // Import a recipe from a web page, photos or pasted text.
-import { recipeFromHtml, recipeFromText, pageText, trimToRecipe, siteName } from './parse.js';
+import { recipeFromHtml, recipeFromText, recipeFromJsonText, pageText, trimToRecipe, siteName } from './parse.js';
 import { settings } from './settings.js';
 
 const enc = encodeURIComponent;
@@ -220,14 +220,32 @@ export async function importFromUrl(url, progress = () => {}) {
     return { recipe: { ...r, source: url, sourceName: siteName(url) }, via: 'claude' };
   }
   throw new Error(html || md
-    ? "Couldn't find a recipe on that page. Try Paste text instead: in Safari, select the recipe, copy it, and paste it here. Adding an Anthropic API key in Settings also lets Claude read pages like this."
-    : "Couldn't open that page. Check the link, or copy the recipe from Safari and use Paste text.");
+    ? "Couldn't find a recipe on that page. Open it in Safari, copy the recipe, and use Paste text instead."
+    : "This site blocks apps from reading its pages. Open it in Safari, copy the recipe, and use Paste text instead.");
+}
+
+// The recipe title in a copied web page: usually just above the rating or byline.
+function guessTitle(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const ing = lines.findIndex(l => /^\W*ingredients?\b/i.test(l));
+  const head = lines.slice(0, ing > 0 ? ing : 30);
+  const marker = head.findIndex(l => /^(by\s|updated|published|[\d.]+\s*\(\d+\)|[\d.]+ stars?|\d+ (ratings?|reviews?)|jump to)/i.test(l));
+  const ok = l => l.length > 2 && l.length < 80 && !/[.!?:]$/.test(l) && !/^[\d.\s()]+$/.test(l) && !/^(skip to|home|menu|search|recipes?|food|subscribe|sign in)\b/i.test(l);
+  if (marker > 0) for (let i = marker - 1; i >= 0; i--) if (ok(head[i])) return head[i];
+  return head.find(ok) || '';
 }
 
 export async function importFromText(text, progress = () => {}) {
+  const fromData = recipeFromJsonText(text);
+  if (fromData) return { recipe: fromData, via: 'page' };
   if (hasClaude()) {
     progress('Asking Claude to tidy it up…');
-    return { recipe: await askClaude([{ type: 'text', text }]), via: 'claude' };
+    return { recipe: await askClaude([{ type: 'text', text: text.slice(0, 60000) }]), via: 'claude' };
+  }
+  // A whole copied web page: keep just the recipe part.
+  if (text.length > 1500 && /^\W*ingredients?\b/im.test(text)) {
+    const r = recipeFromText(trimToRecipe(text, guessTitle(text)));
+    return { recipe: r, via: 'text' };
   }
   return { recipe: recipeFromText(text), via: 'text' };
 }

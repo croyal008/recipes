@@ -1,4 +1,4 @@
-# Mise
+# Scraps
 
 A clean, personal recipe box for your iPhone. Save recipes from websites, from photos of cookbook
 pages or handwritten cards, from pasted text, or type them in. Everything is stored on your phone.
@@ -35,11 +35,12 @@ text and websites without the standard format. It's much better with messy cookb
 handwriting. Each import costs a few cents (Claude Opus 5.5). Create a key at
 [console.anthropic.com](https://console.anthropic.com). The key is stored only on your phone.
 
-### Import from Safari's Share button
+### Sites that block imports
 
-Opening the app as `https://croyal008.github.io/recipes/?url=<link>` starts a website import. To
-use that from Safari's Share sheet, make an iOS Shortcut: **Receive URLs from Share Sheet → Open
-URL** `https://croyal008.github.io/recipes/?url=` + Shortcut Input. Turn on **Show in Share Sheet**.
+Some big sites (Martha Stewart, Allrecipes and other Dotdash Meredith sites) block every outside
+service from reading their pages. For those, open the recipe in Safari, press and hold, tap
+**Select All**, **Copy**, then in Scraps choose **Paste text → Paste from clipboard**. The rest of
+the page is trimmed away.
 
 ### If website imports stop working
 

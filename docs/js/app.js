@@ -4,7 +4,7 @@ import { isHeading, scaleLine, servingsNumber, formatMinutes, formatNumber } fro
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.3';
+const VERSION = '1.4';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -131,7 +131,7 @@ function renderLibrary() {
   view.innerHTML = `
     <header class="lib-head">
       <div class="brand">
-        <h1 class="wordmark">Mise<i>.</i></h1>
+        <h1 class="wordmark">Scraps<i>.</i></h1>
         <p class="sub">${total ? `${total} recipe${total === 1 ? '' : 's'}` : 'Your recipe box'}</p>
       </div>
       <a class="icon-btn" href="#/settings" aria-label="Settings">${icon('gear')}</a>
@@ -285,11 +285,18 @@ function openUrlSheet(prefill = '') {
 function openTextSheet() {
   const s = sheet(`
     <h2 class="sheet-title">Paste recipe text</h2>
+    <p class="sheet-text small">In Safari, press and hold on the recipe, tap Select All (or drag over the recipe), then Copy. The rest of the page is trimmed away.</p>
     <form class="stack" id="textForm">
-      <textarea class="field tall" id="rawText" placeholder="Paste the whole recipe here: title, ingredients and steps." required></textarea>
+      <textarea class="field tall" id="rawText" placeholder="Paste the recipe here: title, ingredients and steps." required></textarea>
+      <button class="btn ghost block" type="button" id="clipBtn">Paste from clipboard</button>
       <button class="btn primary block" type="submit">Continue</button>
     </form>`);
-  $('#textForm', s).onsubmit = (e) => { e.preventDefault(); runImport(p => importFromText($('#rawText', s).value, p)); };
+  const ta = $('#rawText', s);
+  $('#clipBtn', s).onclick = async () => {
+    try { ta.value = await navigator.clipboard.readText(); if (ta.value.trim()) runImport(p => importFromText(ta.value, p)); }
+    catch { toast('Tap the box, then tap Paste'); ta.focus(); }
+  };
+  $('#textForm', s).onsubmit = (e) => { e.preventDefault(); runImport(p => importFromText(ta.value, p)); };
 }
 
 function pickPhotos() {
@@ -317,9 +324,9 @@ async function runImport(fn) {
     console.error(e);
     s.parentElement.dataset.locked = '';
     s.innerHTML = `<div class="grab"></div><h2 class="sheet-title">Couldn't import that</h2><p class="sheet-text">${esc(claudeErrorMessage(e))}</p>
-      <div class="sheet-actions"><button class="btn ghost" id="manualBtn">Type it in</button><button class="btn primary" id="okBtn">OK</button></div>`;
+      <div class="sheet-actions"><button class="btn ghost" id="manualBtn">Paste text</button><button class="btn primary" id="okBtn">OK</button></div>`;
     $('#okBtn', s).onclick = () => closeSheets();
-    $('#manualBtn', s).onclick = () => { state.draft = null; go('#/new'); };
+    $('#manualBtn', s).onclick = () => openTextSheet();
   }
 }
 
@@ -748,7 +755,7 @@ function renderSettings() {
       <div class="set-card"><label class="fld"><span>Page relay address</span>
         <input id="proxy" class="field" value="${esc(s.proxy)}" placeholder="https://my-relay.workers.dev/?url=" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
     </section>
-    <p class="foot">Mise · version ${VERSION}<br>Recipes stay on your device</p>`;
+    <p class="foot">Scraps · version ${VERSION}<br>Recipes stay on your device</p>`;
 
   $('#apiKey').addEventListener('change', e => { settings.set({ apiKey: e.target.value.trim() }); renderSettings(); toast(e.target.value.trim() ? 'Claude is on for imports' : 'Key removed'); });
   $('#proxy').addEventListener('change', e => { settings.set({ proxy: e.target.value.trim() }); toast('Saved'); });
@@ -777,11 +784,11 @@ async function exportBackup() {
     if (r.image instanceof Blob) copy.image = await blobToDataUrl(r.image);
     recipes.push(copy);
   }
-  const data = { app: 'mise', version: 1, exportedAt: new Date().toISOString(), categories: settings.get().categories, recipes };
-  const name = `mise-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const data = { app: 'scraps', version: 1, exportedAt: new Date().toISOString(), categories: settings.get().categories, recipes };
+  const name = `scraps-backup-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Mise backup' }); return; }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Scraps backup' }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = name; a.click();
@@ -808,7 +815,7 @@ function importBackup() {
       await load();
       toast(`Restored ${count} recipe${count === 1 ? '' : 's'}`);
       renderSettings();
-    } catch { toast("That file isn't a Mise backup"); }
+    } catch { toast("That file isn't a Scraps backup"); }
   };
   input.click();
 }

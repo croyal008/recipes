@@ -204,6 +204,24 @@ export function recipeFromHtml(html, url) {
   return null;
 }
 
+// Pasted recipe data: raw schema.org JSON, or {url, ld: [json strings]} from the "Copy Recipe" shortcut.
+export function recipeFromJsonText(text) {
+  const t = String(text || '').trim();
+  if (!/^[{[]/.test(t)) return null;
+  let data;
+  try { data = JSON.parse(t); } catch { return null; }
+  const url = data && data.url || '';
+  const blocks = data && Array.isArray(data.ld) ? data.ld.map(x => { try { return JSON.parse(x); } catch { return null; } }) : [data];
+  for (const b of blocks) {
+    const node = findRecipeNode(b);
+    if (node) {
+      const r = normalizeSchema(node, url);
+      if (r.ingredients.length || r.steps.length) return r;
+    }
+  }
+  return null;
+}
+
 // Readable text of a page, keeping line breaks between blocks.
 export function pageText(html) {
   html = html.replace(/<(br|hr)\b[^>]*>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|tr|section|article|blockquote|ul|ol|table)>/gi, '$&\n');
@@ -269,7 +287,7 @@ export function recipeFromText(raw) {
       else { r.ingredients.push(line); continue; }
     }
     if (mode === 'steps') {
-      const numbered = line.match(/^(?:step\s*)?(\d{1,2})[.)]\s*(.*)$/i);
+      const numbered = line.match(/^step\s*(\d{1,2})[.:)]?\s*(.*)$/i) || line.match(/^(\d{1,2})[.)]\s*(.*)$/);
       if (numbered) { flushStep(); stepBuf = numbered[2]; }
       else if (isHeading(line)) { flushStep(); r.steps.push(line); }
       else stepBuf += (stepBuf ? ' ' : '') + line;
