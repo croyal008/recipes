@@ -6,8 +6,10 @@
   --muted: #8b8174;
   --line: #e6ddcf;
   --chip: #ece4d7;
-  --accent: #c4492d;
-  --accent-soft: #f3dcd3;
+  --accent: #b5392b;
+  --accent-soft: #f4dcd6;
+  --navy: #2f4560;
+  --wordmark: #2f4560;
   --on-accent: #fff;
   --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 8px 24px rgba(60, 40, 20, .07);
   --serif: ui-serif, "New York", "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
@@ -20,13 +22,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #141210; --surface: #1e1b18; --ink: #f2ece3; --ink-2: #d2c9bd; --muted: #9a9083; --line: #302a24;
-    --chip: #2a2520; --accent: #e5694c; --accent-soft: #3a2119; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    --chip: #2a2520; --accent: #e06b55; --accent-soft: #3a2119; --navy: #3f5c82; --wordmark: #f2ece3; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #141210; --surface: #1e1b18; --ink: #f2ece3; --ink-2: #d2c9bd; --muted: #9a9083; --line: #302a24;
-  --chip: #2a2520; --accent: #e5694c; --accent-soft: #3a2119; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  --chip: #2a2520; --accent: #e06b55; --accent-soft: #3a2119; --navy: #3f5c82; --wordmark: #f2ece3; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
   color-scheme: dark;
 }
 
@@ -65,7 +67,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 
 /* Library */
 .lib-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 0 18px; }
-.wordmark { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -.02em; }
+.wordmark { color: var(--wordmark); font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -.02em; }
 .wordmark i { color: var(--accent); font-style: normal; }
 .sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; letter-spacing: .02em; }
 .search { position: relative; margin-bottom: 14px; }
@@ -76,7 +78,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 20px; flex: 1; mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 15px; border-radius: 999px; background: var(--chip); color: var(--ink-2); font-size: 14px; font-weight: 550; white-space: nowrap; transition: background .15s, color .15s; }
-.chip.on { background: var(--ink); color: var(--bg); }
+.chip.on { background: var(--navy); color: #fff; }
 
 .group { margin-bottom: 26px; }
 .group-head { display: flex; width: 100%; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
@@ -105,7 +107,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .empty h2 { font-family: var(--serif); font-size: 28px; margin-bottom: 10px; }
 .empty p { color: var(--ink-2); max-width: 330px; margin: 0 auto 26px; }
 
-.fab { position: fixed; right: max(20px, calc(50vw - 340px)); bottom: calc(var(--safe-b) + 22px); width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; box-shadow: 0 10px 28px rgba(196, 73, 45, .38); z-index: 10; transition: transform .15s; }
+.fab { position: fixed; right: max(20px, calc(50vw - 340px)); bottom: calc(var(--safe-b) + 22px); width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; box-shadow: 0 10px 28px rgba(181, 57, 43, .38); z-index: 10; transition: transform .15s; }
 .fab:active { transform: scale(.94); }
 .fab .ic { width: 26px; height: 26px; stroke-width: 2.2; }
 

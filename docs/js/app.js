@@ -4,7 +4,7 @@ import { isHeading, scaleLine, servingsNumber, formatMinutes, formatNumber } fro
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.4';
+const VERSION = '1.5';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
