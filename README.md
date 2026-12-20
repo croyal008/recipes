@@ -1,1 +1,64 @@
-# recipes
+# Mise
+
+A clean, personal recipe box for your iPhone. Save recipes from websites, from photos of cookbook
+pages or handwritten cards, from pasted text, or type them in. Everything is stored on your phone.
+
+## What it does
+
+- **Library:** recipes grouped by category, with search across titles, tags and ingredients,
+  favorites, and sorting (recently added, A to Z, most cooked, quickest).
+- **Recipe page:** photo, times, an ingredients checklist that scales with the servings, numbered
+  steps you can tick off, notes and the original link.
+- **Cook mode:** one step at a time in large type, swipe between steps, ingredients one tap away,
+  and the screen stays on.
+- **Photos:** take or choose a photo for any recipe, from the recipe page (••• → Change photo) or
+  the edit screen.
+- **Your categories:** rename, add or reorder them in Settings.
+- **Backup:** Settings → Save a backup makes one file with all recipes and photos. Save it to Files
+  or your NAS. Restore from a backup brings it back on any device.
+
+## Importing
+
+| From | How it works |
+| --- | --- |
+| Website | Most recipe sites include the recipe in a standard format (schema.org), so it comes in clean, without the ads or the life story. |
+| Photos | Free text recognition runs on your phone (Tesseract). Pick several photos for a recipe that spans pages. |
+| Text | Paste from a note, message or email; it's sorted into ingredients and steps. |
+| Manual | One ingredient per line; a blank line between steps. A line ending in `:` is a group heading, like `For the sauce:`. |
+
+Every import opens on a review screen first, so you can fix anything before saving.
+
+### Smart import with Claude (optional)
+
+Add an Anthropic API key in **Settings → Smart import** and Claude reads photos, handwriting, pasted
+text and websites without the standard format. It's much better with messy cookbook pages and
+handwriting. Each import costs a few cents (Claude Opus 5.5). Create a key at
+[console.anthropic.com](https://console.anthropic.com). The key is stored only on your phone.
+
+### Import from Safari's Share button
+
+Opening the app as `https://croyal008.github.io/recipes/?url=<link>` starts a website import. To
+use that from Safari's Share sheet, make an iOS Shortcut: **Receive URLs from Share Sheet → Open
+URL** `https://croyal008.github.io/recipes/?url=` + Shortcut Input. Turn on **Show in Share Sheet**.
+
+### If website imports stop working
+
+Browsers block one website from reading another, so pages are fetched through a free public relay.
+If those relays go down, deploy your own in a couple of minutes with
+[relay/worker.js](relay/worker.js) on Cloudflare's free plan, and paste its address in
+**Settings → Advanced**.
+
+## One-time setup
+
+1. **Turn on the website:** Settings → Pages → Deploy from a branch → **main**, folder **/docs** → Save.
+2. **Put it on your iPhone:** open `https://croyal008.github.io/recipes/` in **Safari**, tap
+   **Share → Add to Home Screen → Add**.
+
+Use the Home Screen app rather than a Safari tab: iOS keeps an installed app's data, but may clear
+a website's data after weeks without a visit. Save a backup now and then either way.
+
+## How it's built
+
+A plain web app in `docs/` (no build step), served by GitHub Pages. Recipes live in the browser's
+IndexedDB on the device. `docs/vendor/` holds Tesseract.js (text recognition, loaded only when you
+import a photo) and the Anthropic SDK.
