@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.11';
+const VERSION = '1.12';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -130,13 +130,11 @@ function renderLibrary() {
   const total = state.recipes.length;
   view.className = 'page library';
   view.innerHTML = `
-    <header class="lib-head">
-      <div class="brand">
-        <h1 class="wordmark">Scraps<i>.</i></h1>
-        <p class="sub">${total ? `${total} recipe${total === 1 ? '' : 's'}` : 'Your recipe box'}</p>
-      </div>
-      <a class="icon-btn" href="#/settings" aria-label="Settings">${icon('gear')}</a>
+    <header class="lib-banner">
+      <div class="title-card"><h1>Scraps</h1></div>
+      <a class="icon-btn banner-btn" href="#/settings" aria-label="Settings">${icon('gear')}</a>
     </header>
+    <p class="sub lib-count">${total ? `${total} recipe${total === 1 ? '' : 's'}` : 'Your recipe box'}</p>
     ${total ? `
     <div class="search">
       ${icon('search')}

@@ -254,3 +254,24 @@ html { touch-action: manipulation; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button, a, label, .chip, .card, .ings li, .steps li, .seg, .add-opt, .row, .stepper { touch-action: manipulation; -webkit-touch-callout: none; }
 input, textarea, select, .r-desc, .notes p { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* Title banner: red gingham tablecloth with a handwritten index card */
+@font-face { font-family: "Kalam"; font-weight: 700; font-display: swap; src: url("fonts/kalam-700.woff2") format("woff2"); }
+.lib-banner {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  margin: calc(-14px - var(--safe-t)) -20px 0; padding: calc(var(--safe-t) + 22px) 18px 22px 24px; min-height: calc(var(--safe-t) + 128px);
+  background-color: #f6eee0;
+  background-image: linear-gradient(90deg, rgba(186, 48, 36, .42) 50%, transparent 50%), linear-gradient(rgba(186, 48, 36, .42) 50%, transparent 50%);
+  background-size: 24px 24px;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08);
+}
+.title-card {
+  position: relative; width: 200px; height: 82px; border-radius: 4px; transform: rotate(-2.5deg);
+  background: #fffaf1 repeating-linear-gradient(transparent 0 22px, #d8e2ea 22px 23.5px);
+  background-position: 0 14px;
+  box-shadow: 0 6px 16px rgba(60, 20, 10, .25);
+}
+.title-card::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; height: 2px; background: #e9998a; }
+.title-card h1 { position: absolute; left: 18px; top: 8px; margin: 0; font: 700 50px/1 "Kalam", var(--serif); color: #2f4560; letter-spacing: -.01em; white-space: nowrap; }
+.banner-btn { background: rgba(255, 255, 255, .88); color: #221d17; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); align-self: flex-start; }
+.lib-count { margin: 14px 2px 16px; }
