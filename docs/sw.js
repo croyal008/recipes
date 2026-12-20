@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; the text-recognition files are cached the first time they're used.
-const VERSION = 'scraps-v5';
+const VERSION = 'scraps-v6';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/db.js', 'js/parse.js', 'js/importers.js', 'js/settings.js', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

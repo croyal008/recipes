@@ -35,12 +35,27 @@ text and websites without the standard format. It's much better with messy cookb
 handwriting. Each import costs a few cents (Claude Opus 5.5). Create a key at
 [console.anthropic.com](https://console.anthropic.com). The key is stored only on your phone.
 
-### Sites that block imports
+### Sites that block imports: the Copy Recipe shortcut
 
 Some big sites (Martha Stewart, Allrecipes and other Dotdash Meredith sites) block every outside
-service from reading their pages. For those, open the recipe in Safari, press and hold, tap
-**Select All**, **Copy**, then in Scraps choose **Paste text → Paste from clipboard**. The rest of
-the page is trimmed away.
+service from reading their pages. Safari can still read them, so a small Shortcut copies the
+recipe from the page you're looking at:
+
+1. iPhone **Settings → Apps → Shortcuts → Advanced** → turn on **Allow Running Scripts**.
+2. In the **Shortcuts** app, tap **+**, name it **Copy Recipe**.
+3. Add **Run JavaScript on Web Page**, and replace its script with:
+
+   ```js
+   var ld = Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(function (s) { return s.textContent; });
+   var hasRecipe = ld.some(function (t) { return /"Recipe"/.test(t); });
+   completion(JSON.stringify({ url: location.href, title: document.title, ld: ld, text: hasRecipe ? '' : document.body.innerText.slice(0, 50000) }));
+   ```
+4. Add **Copy to Clipboard** below it.
+5. Tap the **ⓘ** (or the shortcut's settings) and turn on **Show in Share Sheet**.
+   Set it to receive **Safari web pages**.
+
+To use it: in Safari, tap **Share → Copy Recipe**, then in Scraps tap **+ → Paste text → Paste
+from clipboard**.
 
 ### If website imports stop working
 

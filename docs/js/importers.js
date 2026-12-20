@@ -238,6 +238,19 @@ function guessTitle(text) {
 export async function importFromText(text, progress = () => {}) {
   const fromData = recipeFromJsonText(text);
   if (fromData) return { recipe: fromData, via: 'page' };
+  // From the "Copy Recipe" shortcut on a page without recipe data: use its page text.
+  let payload = null;
+  try { payload = JSON.parse(text); } catch { /* plain text */ }
+  if (payload && typeof payload.text === 'string' && payload.text.trim()) {
+    const { url = '', title = '' } = payload;
+    if (hasClaude()) {
+      progress('Asking Claude to read the page…');
+      const r = await askClaude([{ type: 'text', text: `Page: ${url}\nTitle: ${title}\n\n${payload.text.slice(0, 60000)}` }]);
+      return { recipe: { ...r, source: url, sourceName: siteName(url) }, via: 'claude' };
+    }
+    const r = recipeFromText(trimToRecipe(payload.text, title));
+    return { recipe: { ...r, source: url, sourceName: siteName(url) }, via: 'text' };
+  }
   if (hasClaude()) {
     progress('Asking Claude to tidy it up…');
     return { recipe: await askClaude([{ type: 'text', text: text.slice(0, 60000) }]), via: 'claude' };

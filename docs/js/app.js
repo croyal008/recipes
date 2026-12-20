@@ -4,7 +4,7 @@ import { isHeading, scaleLine, servingsNumber, formatMinutes, formatNumber } fro
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.5';
+const VERSION = '1.6';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -285,7 +285,7 @@ function openUrlSheet(prefill = '') {
 function openTextSheet() {
   const s = sheet(`
     <h2 class="sheet-title">Paste recipe text</h2>
-    <p class="sheet-text small">In Safari, press and hold on the recipe, tap Select All (or drag over the recipe), then Copy. The rest of the page is trimmed away.</p>
+    <p class="sheet-text small">Copy a recipe from Safari with the Copy Recipe shortcut (see the README), or select the recipe text and copy it. Then tap Paste from clipboard.</p>
     <form class="stack" id="textForm">
       <textarea class="field tall" id="rawText" placeholder="Paste the recipe here: title, ingredients and steps." required></textarea>
       <button class="btn ghost block" type="button" id="clipBtn">Paste from clipboard</button>
