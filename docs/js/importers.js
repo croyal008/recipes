@@ -11,7 +11,11 @@ const abs = (p) => new URL(p, location.href).href;
 function relays() {
   const list = [];
   const own = (settings.get().proxy || '').trim();
-  if (own) list.push({ url: u => own.includes('{url}') ? own.replace('{url}', enc(u)) : own + enc(u) });
+  if (own) {
+    // Accept the relay address with or without "?url=" on the end.
+    const base = own.includes('{url}') || /[?&]url=$/.test(own) ? own : own + (own.includes('?') ? '&url=' : (own.endsWith('/') ? '' : '/') + '?url=');
+    list.push({ url: u => base.includes('{url}') ? base.replace('{url}', enc(u)) : base + enc(u) });
+  }
   list.push(
     { url: u => `https://r.jina.ai/${u}`, headers: { 'X-Return-Format': 'html' }, timeout: 30000 },
     { url: u => `https://api.allorigins.win/raw?url=${enc(u)}` },
