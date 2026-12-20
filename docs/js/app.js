@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.13';
+const VERSION = '1.14';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -13,6 +13,20 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const view = $('#view');
 const sheetRoot = $('#sheets');
+
+// Blue-ribbon rosette used to mark favorites. outline=true draws the empty version.
+function ribbon(cls = '', outline = false) {
+  const dots = Array.from({ length: 12 }, (_, i) => {
+    const a = i * Math.PI / 6;
+    return `<circle cx="${(28 + 21 * Math.sin(a)).toFixed(1)}" cy="${(26 - 21 * Math.cos(a)).toFixed(1)}" r="4"/>`;
+  }).join('');
+  if (outline) return `<svg class="ribbon ${cls}" viewBox="0 0 56 74" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><path d="M18 40 L11 68 L18 62 L23 70 L26 46"/><path d="M38 40 L45 68 L38 62 L33 70 L30 46"/><circle cx="28" cy="26" r="20"/><path d="M28 17.5l2.5 5.2 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></g></svg>`;
+  return `<svg class="ribbon ${cls}" viewBox="0 0 56 74" aria-hidden="true">
+    <path d="M17 34 L9 70 L17 63 L23 72 L27 38Z" fill="#24384f"/><path d="M39 34 L47 70 L39 63 L33 72 L29 38Z" fill="#2f4560"/>
+    <g fill="#3d5878">${dots}</g><circle cx="28" cy="26" r="20" fill="#2f4560"/>
+    <circle cx="28" cy="26" r="13" fill="#fffaf1" stroke="#b5392b" stroke-width="2"/>
+    <path d="M28 18.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#b5392b"/></svg>`;
+}
 
 const I = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -142,7 +156,7 @@ function renderLibrary() {
     </div>
     <div class="chips-row">
       <nav class="chips" id="chips">
-        ${chips.map(c => `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${c === 'Favorites' ? icon('heart', 'sm') : ''}${esc(c)}</button>`).join('')}
+        ${chips.map(c => `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${c === 'Favorites' ? ribbon('in-chip') + 'Blue ribbon' : esc(c)}</button>`).join('')}
       </nav>
       <button class="icon-btn sm" id="sortBtn" aria-label="Sort">${icon('sort')}</button>
     </div>
@@ -177,7 +191,7 @@ function card(r) {
   return `<a class="card" href="#/r/${r.id}">
     <div class="thumb" style="--tint:${tint(r.category || r.title)}">
       ${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : `<span class="initial">${esc((r.title || '?').trim()[0] || '?')}</span>`}
-      ${r.favorite ? `<span class="fav-dot">${icon('heart', 'sm')}</span>` : ''}
+      ${r.favorite ? ribbon('on-card') : ''}
     </div>
     <h3>${esc(r.title || 'Untitled')}</h3>
     <p class="meta">${esc(meta)}</p>
@@ -349,7 +363,7 @@ function renderRecipe(id) {
       <div class="hero-bar">
         <a class="icon-btn glass" href="#/" aria-label="Back">${icon('back')}</a>
         <div class="row-gap">
-          <button class="icon-btn glass ${r.favorite ? 'faved' : ''}" id="favBtn" aria-label="Favorite">${icon('heart')}</button>
+          <button class="icon-btn glass ribbon-btn ${r.favorite ? 'faved' : ''}" id="favBtn" aria-label="Blue ribbon">${ribbon('rb-full')}${ribbon('rb-empty', true)}</button>
           <button class="icon-btn glass" id="moreBtn" aria-label="More">${icon('more')}</button>
         </div>
       </div>
@@ -441,7 +455,7 @@ function renderRecipe(id) {
     await db.put(r);
     autoSync();
     $('#favBtn').classList.toggle('faved', r.favorite);
-    toast(r.favorite ? 'Added to favorites' : 'Removed from favorites');
+    toast(r.favorite ? 'Awarded a blue ribbon' : 'Ribbon removed');
   };
   $('#moreBtn').onclick = () => openRecipeMenu(r);
   $('#addPhoto')?.addEventListener('click', () => changePhoto(r));

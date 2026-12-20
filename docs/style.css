@@ -275,3 +275,15 @@ input, textarea, select, .r-desc, .notes p { -webkit-user-select: text; user-sel
 .title-card h1 { position: absolute; left: 18px; top: 8px; margin: 0; font: 700 50px/1 "Kalam", var(--serif); color: #2f4560; letter-spacing: -.01em; white-space: nowrap; }
 .banner-btn { background: rgba(255, 255, 255, .88); color: #221d17; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); align-self: flex-start; }
 .lib-count { margin: 14px 2px 16px; }
+
+/* Blue-ribbon favorites */
+.ribbon { display: block; }
+.ribbon.on-card { position: absolute; top: 4px; right: 8px; width: 30px; height: 40px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.ribbon.in-chip { width: 13px; height: 17px; margin-left: -3px; }
+.ribbon-btn { position: relative; }
+.ribbon-btn .ribbon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .25s cubic-bezier(.3,1.6,.5,1), opacity .15s; }
+#favBtn .ribbon.rb-full { width: 30px; height: 40px; top: 58%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-20deg); }
+#favBtn .ribbon.rb-empty { width: 17px; height: 22px; color: #221d17; }
+.ribbon-btn.faved { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#favBtn.faved .ribbon.rb-full { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+#favBtn.faved .ribbon.rb-empty { opacity: 0; }
