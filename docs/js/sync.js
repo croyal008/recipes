@@ -173,6 +173,19 @@ async function doSync(onStatus) {
     saveState(st);
   }
 
+  // 2b. Photos missing on this phone that are saved in sync: download them again.
+  for (const r of localById.values()) {
+    const photoPath = `photos/${r.id}.jpg`;
+    if (r.image instanceof Blob || !remote[photoPath] || st.pushed[r.id] !== stamp(r)) continue;
+    try {
+      r.image = await getRaw(photoPath, true);
+      await db.put(r);
+      st.files[photoPath] = remote[photoPath];
+      pulled++;
+      saveState(st);
+    } catch { /* try again next time */ }
+  }
+
   // 3. Recipes removed on another install: remove here too.
   for (const r of [...localById.values()]) {
     const path = `recipes/${r.id}.json`;

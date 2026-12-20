@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.12';
+const VERSION = '1.13';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -887,9 +887,26 @@ async function autoSync(loud = false) {
   }
 }
 
+// Recipes whose photo is still only a web link: download the picture so it works offline.
+async function savePhotoLinks() {
+  let saved = 0;
+  for (const r of state.recipes.filter(x => !(x.image instanceof Blob) && x.imageUrl)) {
+    const blob = await downloadImage(r.imageUrl);
+    if (!blob) continue;
+    const fresh = await db.get(r.id);
+    if (!fresh || fresh.image instanceof Blob) continue;
+    fresh.image = blob;
+    fresh.updatedAt = Date.now();
+    await db.put(fresh);
+    saved++;
+  }
+  if (saved) { await load(); if (!location.hash.startsWith('#/edit') && !location.hash.startsWith('#/new')) route(); autoSync(); }
+}
+
 // ---------- Start ----------
 (async function start() {
   applyTheme();
+  try { await db.migratePhotos(); } catch { /* keep going */ }
   await load();
   // Opening the app with ?url=… (for example from an iOS Shortcut) starts a website import.
   const params = new URLSearchParams(location.search);
@@ -897,6 +914,7 @@ async function autoSync(loud = false) {
   if (shared) history.replaceState(null, '', location.pathname + location.hash);
   route();
   autoSync();
+  savePhotoLinks();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSync(); });
   if (shared) {
     const m = shared.match(/https?:\/\/\S+/);
