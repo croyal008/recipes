@@ -1,5 +1,5 @@
 // Import a recipe from a web page, photos or pasted text.
-import { recipeFromHtml, recipeFromText, pageText, siteName } from './parse.js';
+import { recipeFromHtml, recipeFromText, pageText, trimToRecipe, siteName } from './parse.js';
 import { settings } from './settings.js';
 
 const enc = encodeURIComponent;
@@ -171,17 +171,17 @@ function markdownImage(md) {
   return m ? m[1] : '';
 }
 function markdownToText(md) {
-  // Start at the recipe card if we can find it, to skip the story above it.
-  const lines = md.replace(/^(Title|URL Source|Markdown Content):.*$/gim, '').split('\n');
   const title = (md.match(/^Title:\s*(.+)$/im) || [])[1] || '';
-  let start = lines.findIndex(l => /^\s*#*\s*ingredients\b/i.test(l.replace(/[*_]/g, '')));
-  if (start > 0) start = Math.max(0, start);
-  let slice = start >= 0 ? lines.slice(start) : lines;
-  const end = slice.findIndex((l, i) => i > 5 && /^\W*(nutrition|did you make|leave a (comment|review)|comments|reader interactions|more recipes|you may also like)/i.test(l));
-  if (end > 0) slice = slice.slice(0, end);
-  const body = slice
-    .map(l => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*/, '').replace(/^\s*[-*+]\s+/, '').replace(/[*_`]/g, '').replace(/^\s*(\d+)\.\s+/, '$1. ').trim());
-  return [title.replace(/\s*[|–-].*$/, ''), ...body].join('\n');
+  const body = md.replace(/^(Title|URL Source|Markdown Content|Published Time):.*$/gim, '').split('\n')
+    .map(l => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*/, '').replace(/^\s*[-*+]\s+/, '').replace(/[*_`]/g, '').replace(/^\s*(\d+)\.\s+/, '$1. ').replace(/^=+$|^-{3,}$/, '').trim());
+  return trimToRecipe(body.join('\n'), title);
+}
+
+// A recipe sorted out of plain page text, or null if it doesn't look like one.
+function textRecipe(text, url, image) {
+  const r = recipeFromText(text);
+  if (r.ingredients.length >= 2 && r.steps.length) return { recipe: { ...r, imageUrl: image || '', source: url, sourceName: siteName(url) }, via: 'text' };
+  return null;
 }
 
 // ---------- Importers ----------
@@ -199,7 +199,9 @@ export async function importFromUrl(url, progress = () => {}) {
       const r2 = await askClaude([{ type: 'text', text: `Page: ${url}\nTitle: ${p.title}\n\n${p.text}` }]);
       return { recipe: { ...r2, imageUrl: p.image, source: url, sourceName: siteName(url) }, via: 'claude' };
     }
-    throw new Error("This page doesn't have a recipe in a standard format. Add an Anthropic API key in Settings to let Claude read it, or paste the recipe text instead.");
+    const p = pageText(html);
+    const tr = textRecipe(trimToRecipe(p.text, p.title), url, p.image);
+    if (tr) return tr;
   }
   progress('Trying another way in…');
   const md = await fetchPageText(url);
@@ -209,15 +211,17 @@ export async function importFromUrl(url, progress = () => {}) {
       const r2 = await askClaude([{ type: 'text', text: `Page: ${url}\n\n${md.slice(0, 60000)}` }]);
       return { recipe: { ...r2, imageUrl: markdownImage(md), source: url, sourceName: siteName(url) }, via: 'claude' };
     }
-    const r3 = recipeFromText(markdownToText(md));
-    if (r3.ingredients.length && r3.steps.length) return { recipe: { ...r3, imageUrl: markdownImage(md), source: url, sourceName: siteName(url) }, via: 'text' };
+    const tr = textRecipe(markdownToText(md), url, markdownImage(md));
+    if (tr) return tr;
   }
   if (hasClaude()) {
     progress('Asking Claude to open the page…');
     const r = await askClaude([{ type: 'text', text: `Get the recipe from this page: ${url}` }], { useWebFetch: true });
     return { recipe: { ...r, source: url, sourceName: siteName(url) }, via: 'claude' };
   }
-  throw new Error("Couldn't open that page. Check the link, or paste the recipe text instead.");
+  throw new Error(html || md
+    ? "Couldn't find a recipe on that page. Try Paste text instead: in Safari, select the recipe, copy it, and paste it here. Adding an Anthropic API key in Settings also lets Claude read pages like this."
+    : "Couldn't open that page. Check the link, or copy the recipe from Safari and use Paste text.");
 }
 
 export async function importFromText(text, progress = () => {}) {

@@ -3,6 +3,9 @@ import { settings, DEFAULT_CATEGORIES } from './settings.js';
 import { isHeading, scaleLine, servingsNumber, formatMinutes, formatNumber } from './parse.js';
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
+// Shown in Settings and at the bottom of the library, to tell which build is live.
+const VERSION = '1.3';
+
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -144,12 +147,14 @@ function renderLibrary() {
       </nav>
       <button class="icon-btn sm" id="sortBtn" aria-label="Sort">${icon('sort')}</button>
     </div>
-    <section id="results"></section>` : `
+    <section id="results"></section>
+    <p class="version">Version ${VERSION}</p>` : `
     <section class="empty">
       <div class="empty-art">${icon('flame')}</div>
       <h2>Start your collection</h2>
       <p>Save recipes from any website, snap a photo of a cookbook page or a handwritten card, or type one in.</p>
       <button class="btn primary" id="emptyAdd">${icon('plus')} Add your first recipe</button>
+      <p class="version">Version ${VERSION}</p>
     </section>`}
     <button class="fab" id="fab" aria-label="Add recipe">${icon('plus')}</button>`;
 
@@ -743,7 +748,7 @@ function renderSettings() {
       <div class="set-card"><label class="fld"><span>Page relay address</span>
         <input id="proxy" class="field" value="${esc(s.proxy)}" placeholder="https://my-relay.workers.dev/?url=" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
     </section>
-    <p class="foot">Mise · recipes stay on your device</p>`;
+    <p class="foot">Mise · version ${VERSION}<br>Recipes stay on your device</p>`;
 
   $('#apiKey').addEventListener('change', e => { settings.set({ apiKey: e.target.value.trim() }); renderSettings(); toast(e.target.value.trim() ? 'Claude is on for imports' : 'Key removed'); });
   $('#proxy').addEventListener('change', e => { settings.set({ proxy: e.target.value.trim() }); toast('Saved'); });
@@ -821,5 +826,13 @@ function importBackup() {
     const m = shared.match(/https?:\/\/\S+/);
     if (m) runImport(p => importFromUrl(m[0], p));
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // When a new version finishes installing, reload once so it shows right away.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded && !location.hash.startsWith('#/edit') && !location.hash.startsWith('#/new')) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(() => {});
+  }
 })();

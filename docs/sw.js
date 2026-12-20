@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; the text-recognition files are cached the first time they're used.
-const VERSION = 'mise-v2';
+const VERSION = 'mise-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/db.js', 'js/parse.js', 'js/importers.js', 'js/settings.js', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // App files: network first so updates arrive, cache when offline.
-  e.respondWith(fetch(e.request).then(r => {
+  // no-cache: always check GitHub for a newer file instead of using the browser's 10-minute copy.
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));

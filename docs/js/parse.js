@@ -204,14 +204,31 @@ export function recipeFromHtml(html, url) {
   return null;
 }
 
-// Readable text of a page, for sending to Claude when there is no structured recipe.
+// Readable text of a page, keeping line breaks between blocks.
 export function pageText(html) {
+  html = html.replace(/<(br|hr)\b[^>]*>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|tr|section|article|blockquote|ul|ol|table)>/gi, '$&\n');
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.querySelectorAll('script,style,noscript,svg,nav,footer,header,iframe,form,aside').forEach(e => e.remove());
   const title = doc.querySelector('meta[property="og:title"]')?.content || doc.title || '';
   const image = doc.querySelector('meta[property="og:image"]')?.content || '';
-  const text = (doc.body?.innerText || doc.body?.textContent || '').replace(/\n\s*\n+/g, '\n').trim();
-  return { title, image, text: text.slice(0, 60000) };
+  const text = (doc.body?.textContent || '').replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  return { title: clean(title), image, text: text.slice(0, 60000) };
+}
+
+// Cut page text down to the recipe: from just above "Ingredients" to before comments or nutrition.
+export function trimToRecipe(text, title = '') {
+  let lines = String(text).split('\n').map(l => l.trim()).filter(Boolean);
+  let start = lines.findIndex(l => /^\W*(ingredients?|you(?:'|’)?ll need)\b[\s:*]*$/i.test(l));
+  if (start > 0) {
+    // keep a few lines above for "Serves 8" or times
+    let s2 = start;
+    for (let i = start - 1; i >= Math.max(0, start - 4); i--) if (/\b(serves|servings|yield|makes|prep|cook|total)\b/i.test(lines[i]) && lines[i].length < 60) s2 = i;
+    lines = lines.slice(s2);
+  }
+  const end = lines.findIndex((l, i) => i > 5 && /^\W*(nutrition|did you make|leave a (comment|reply|review)|\d+ comments?|comments|reader interactions|more recipes|you may also like|related posts|share this|powered by)/i.test(l));
+  if (end > 0) lines = lines.slice(0, end);
+  const t = String(title).replace(/\s+[|–—-]\s+[^|–—-]*$/, '').trim();
+  return [t, ...lines].join('\n');
 }
 
 // ---------- Plain text (OCR or pasted) ----------
@@ -261,6 +278,7 @@ export function recipeFromText(raw) {
     if (mode === 'notes') notes.push(line);
   }
   flushStep();
+  if (/^\d+(\s*-\s*\d+)?$/.test(r.servings)) r.servings += ' servings';
   r.description = intro.join(' ').slice(0, 400);
   r.notes = notes.join('\n');
   if (!r.totalTime) r.totalTime = r.prepTime + r.cookTime;
