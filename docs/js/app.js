@@ -1,10 +1,11 @@
 import { db, newId } from './db.js';
 import { settings, DEFAULT_CATEGORIES } from './settings.js';
 import { isHeading, scaleLine, servingsNumber, formatMinutes, formatNumber } from './parse.js';
+import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from './sync.js';
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.6';
+const VERSION = '1.7';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -438,7 +439,9 @@ function renderRecipe(id) {
   $('#sUp').onclick = () => step(1);
   $('#favBtn').onclick = async () => {
     r.favorite = !r.favorite;
+    r.updatedAt = Date.now();
     await db.put(r);
+    autoSync();
     $('#favBtn').classList.toggle('faved', r.favorite);
     toast(r.favorite ? 'Added to favorites' : 'Removed from favorites');
   };
@@ -463,7 +466,9 @@ function openRecipeMenu(r) {
     if (a === 'delete') {
       if (await confirmSheet('Delete this recipe?', `“${r.title}” will be removed from this device.`, 'Delete')) {
         await db.remove(r.id);
+        markDeleted(r.id);
         await load();
+        autoSync();
         toast('Recipe deleted');
         go('#/');
       }
@@ -483,6 +488,7 @@ function changePhoto(r) {
     r.updatedAt = Date.now();
     await db.put(r);
     await load();
+    autoSync();
     toast('Photo updated');
     renderRecipe(r.id);
   };
@@ -544,7 +550,9 @@ async function openCookMode(r, factor) {
       if (i < steps.length - 1) { i++; draw(); return; }
       r.cookCount = (r.cookCount || 0) + 1;
       r.lastCooked = Date.now();
+      r.updatedAt = Date.now();
       await db.put(r);
+      autoSync();
       close();
       toast('Enjoy your meal');
       renderRecipe(r.id);
@@ -681,6 +689,7 @@ function renderEditor(id) {
     await db.put(r);
     state.draft = null;
     await load();
+    autoSync();
     toast(existing ? 'Changes saved' : 'Recipe saved');
     if (existing) history.back(); else location.replace(`#/r/${r.id}`);
   };
@@ -715,6 +724,19 @@ function renderSettings() {
       <h1>Settings</h1>
       <span class="spacer"></span>
     </header>
+
+    <section class="set-group">
+      <h2>Sync</h2>
+      <p class="set-help">Keeps a copy of every recipe in a private GitHub repository of yours, so nothing is lost if the app is deleted or you get a new phone. The token stays on this device.</p>
+      <div class="set-card">
+        <label class="fld"><span>Private repository</span>
+          <input id="syncRepo" class="field" value="${esc(s.syncRepo || '')}" placeholder="your-name/scraps-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="fld" style="margin-top:12px"><span>Access token</span>
+          <input id="syncToken" class="field" type="password" value="${esc(s.syncToken || '')}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <p class="set-status" id="syncStatus"></p>
+        ${syncEnabled() ? `<button class="btn ghost block" id="syncBtn" style="margin-top:10px">Sync now</button>` : ''}
+      </div>
+    </section>
 
     <section class="set-group">
       <h2>Smart import</h2>
@@ -762,15 +784,26 @@ function renderSettings() {
   $('#cats').addEventListener('change', e => {
     const cats = [...new Set(e.target.value.split('\n').map(x => x.trim()).filter(Boolean))];
     settings.set({ categories: cats.length ? cats : [...DEFAULT_CATEGORIES] });
+    autoSync();
     toast('Categories saved');
   });
-  $('#resetCats').onclick = () => { settings.set({ categories: [...DEFAULT_CATEGORIES] }); renderSettings(); };
+  $('#resetCats').onclick = () => { settings.set({ categories: [...DEFAULT_CATEGORIES] }); renderSettings(); autoSync(); };
   $('#theme').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     settings.set({ theme: b.dataset.k }); applyTheme();
     $$('#theme button').forEach(x => x.classList.toggle('on', x === b));
   };
   $('#exportBtn').onclick = exportBackup;
+  const syncField = (key) => (e) => {
+    settings.set({ [key]: e.target.value.trim() });
+    resetSyncState();
+    renderSettings();
+    if (syncEnabled()) autoSync(true);
+  };
+  $('#syncRepo').addEventListener('change', syncField('syncRepo'));
+  $('#syncToken').addEventListener('change', syncField('syncToken'));
+  $('#syncBtn')?.addEventListener('click', () => autoSync(true));
+  showSyncStatus();
   $('#importBtn').onclick = importBackup;
 }
 
@@ -813,11 +846,47 @@ function importBackup() {
         settings.set({ categories: [...new Set([...settings.get().categories, ...data.categories])] });
       }
       await load();
+      autoSync();
       toast(`Restored ${count} recipe${count === 1 ? '' : 's'}`);
       renderSettings();
     } catch { toast("That file isn't a Scraps backup"); }
   };
   input.click();
+}
+
+// ---------- Sync ----------
+const sync = { busy: false, error: '', msg: '' };
+
+function showSyncStatus() {
+  const el = $('#syncStatus');
+  if (!el) return;
+  if (!syncEnabled()) { el.textContent = 'Off. Recipes are only on this device.'; return; }
+  if (sync.busy) { el.textContent = sync.msg || 'Syncing…'; return; }
+  if (sync.error) { el.innerHTML = `<span class="err">${esc(sync.error)}</span>`; return; }
+  const t = lastSynced();
+  el.innerHTML = t ? `${icon('check', 'sm accent')} Synced ${new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Not synced yet';
+}
+
+async function autoSync(loud = false) {
+  if (!syncEnabled()) return;
+  sync.busy = true; sync.error = ''; sync.msg = ''; showSyncStatus();
+  try {
+    const r = await syncNow(m => { sync.msg = m; showSyncStatus(); });
+    if (r && (r.pulled || r.removed)) {
+      await load();
+      const h = location.hash;
+      if (!h || h === '#/' || h.startsWith('#/settings')) route();
+      else if (h.startsWith('#/r/') && !state.recipes.some(x => x.id === h.slice(4))) go('#/');
+    }
+    if (loud) toast(r && r.pulled ? `Downloaded ${r.pulled} recipe${r.pulled === 1 ? '' : 's'}` : 'All synced');
+  } catch (e) {
+    console.warn('Sync failed', e);
+    sync.error = e.status ? e.message : "Couldn't reach GitHub. Will try again later.";
+    if (loud) toast('Sync failed');
+  } finally {
+    sync.busy = false;
+    showSyncStatus();
+  }
 }
 
 // ---------- Start ----------
@@ -829,6 +898,8 @@ function importBackup() {
   const shared = params.get('url') || params.get('text');
   if (shared) history.replaceState(null, '', location.pathname + location.hash);
   route();
+  autoSync();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSync(); });
   if (shared) {
     const m = shared.match(/https?:\/\/\S+/);
     if (m) runImport(p => importFromUrl(m[0], p));

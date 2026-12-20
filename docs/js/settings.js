@@ -2,7 +2,7 @@
 const KEY = 'mise.settings';
 export const DEFAULT_CATEGORIES = ['Breakfast', 'Mains', 'Sides', 'Soups & Salads', 'Baking', 'Desserts', 'Drinks', 'Snacks'];
 
-const defaults = () => ({ apiKey: '', proxy: '', categories: [...DEFAULT_CATEGORIES], theme: 'system', sort: 'recent' });
+const defaults = () => ({ apiKey: '', proxy: '', categories: [...DEFAULT_CATEGORIES], theme: 'system', sort: 'recent', syncRepo: '', syncToken: '' });
 let cache;
 
 export const settings = {

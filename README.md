@@ -64,6 +64,21 @@ If those relays go down, deploy your own in a couple of minutes with
 [relay/worker.js](relay/worker.js) on Cloudflare's free plan, and paste its address in
 **Settings → Advanced**.
 
+## Sync (keeps your recipes safe)
+
+Recipes live on the phone, inside the Home Screen app. Deleting the icon deletes them, so turn on
+sync: every change is saved to a **private** GitHub repository of yours, and a fresh install pulls
+everything back. Nothing personal is stored in this public app repository.
+
+1. Create a **private** repository, e.g. `scraps-data` (tick **Add a README**).
+2. Create a token at **GitHub → Settings → Developer settings → Fine-grained tokens → Generate
+   new token**. Repository access: **Only select repositories → scraps-data**. Permissions:
+   **Contents → Read and write**. Set the expiration as long as you like.
+3. In Scraps: **Settings → Sync**, enter `your-name/scraps-data` and paste the token.
+
+It syncs when the app opens and after every change. Each recipe is a file in `recipes/`, photos are
+in `photos/`, and GitHub keeps the full history, so even a deleted recipe can be brought back.
+
 ## One-time setup
 
 1. **Turn on the website:** Settings → Pages → Deploy from a branch → **main**, folder **/docs** → Save.
