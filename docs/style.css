@@ -266,7 +266,7 @@ input, textarea, select, .r-desc, .notes p { -webkit-user-select: text; user-sel
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08);
 }
 .title-card {
-  position: relative; width: 200px; height: 82px; border-radius: 4px; transform: rotate(-2.5deg);
+  position: relative; width: 224px; height: 82px; border-radius: 4px; transform: rotate(-2.5deg);
   background: #fffaf1 repeating-linear-gradient(transparent 0 22px, #d8e2ea 22px 23.5px);
   background-position: 0 14px;
   box-shadow: 0 6px 16px rgba(60, 20, 10, .25);

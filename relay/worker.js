@@ -1,4 +1,4 @@
-// Scraps page relay for Cloudflare Workers (free plan). Fetches a recipe page for the app.
+// Recipes app page relay for Cloudflare Workers (free plan). Fetches a recipe page for the app.
 export default {
   async fetch(request) {
     const origin = request.headers.get('Origin') || '';

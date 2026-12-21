@@ -1,6 +1,6 @@
 {
-  "name": "Scraps",
-  "short_name": "Scraps",
+  "name": "Recipes",
+  "short_name": "Recipes",
   "description": "Your personal recipe box",
   "start_url": "./",
   "scope": "./",

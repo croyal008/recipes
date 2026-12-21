@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.16';
+const VERSION = '1.17';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -178,7 +178,7 @@ function renderLibrary() {
   view.className = 'page library';
   view.innerHTML = `
     <header class="lib-banner">
-      <div class="title-card"><h1>Scraps</h1></div>
+      <div class="title-card"><h1>Recipes</h1></div>
       <a class="icon-btn banner-btn" href="#/settings" aria-label="Settings">${icon('gear')}</a>
     </header>
     <p class="sub lib-count">${total ? `${total} recipe${total === 1 ? '' : 's'}` : 'Your recipe box'}</p>
@@ -794,7 +794,7 @@ function renderSettings() {
       <p class="set-help">Keeps a copy of every recipe in a private GitHub repository of yours, so nothing is lost if the app is deleted or you get a new phone. The token stays on this device.</p>
       <div class="set-card">
         <label class="fld"><span>Private repository</span>
-          <input id="syncRepo" class="field" value="${esc(s.syncRepo || '')}" placeholder="your-name/scraps-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <input id="syncRepo" class="field" value="${esc(s.syncRepo || '')}" placeholder="your-name/recipes-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <label class="fld" style="margin-top:12px"><span>Access token</span>
           <input id="syncToken" class="field" type="password" value="${esc(s.syncToken || '')}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <p class="set-status" id="syncStatus"></p>
@@ -841,7 +841,7 @@ function renderSettings() {
       <div class="set-card"><label class="fld"><span>Page relay address</span>
         <input id="proxy" class="field" value="${esc(s.proxy)}" placeholder="https://my-relay.workers.dev/?url=" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
     </section>
-    <p class="foot">Scraps · version ${VERSION}<br>Recipes stay on your device</p>`;
+    <p class="foot">Recipes · version ${VERSION}<br>Recipes stay on your device</p>`;
 
   $('#apiKey').addEventListener('change', e => { settings.set({ apiKey: e.target.value.trim() }); renderSettings(); toast(e.target.value.trim() ? 'Claude is on for imports' : 'Key removed'); });
   $('#proxy').addEventListener('change', e => { settings.set({ proxy: e.target.value.trim() }); toast('Saved'); });
@@ -881,11 +881,11 @@ async function exportBackup() {
     if (r.image instanceof Blob) copy.image = await blobToDataUrl(r.image);
     recipes.push(copy);
   }
-  const data = { app: 'scraps', version: 1, exportedAt: new Date().toISOString(), categories: settings.get().categories, recipes };
-  const name = `scraps-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const data = { app: 'recipes', version: 1, exportedAt: new Date().toISOString(), categories: settings.get().categories, recipes };
+  const name = `recipes-backup-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Scraps backup' }); return; }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Recipes backup' }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = name; a.click();
@@ -913,7 +913,7 @@ function importBackup() {
       autoSync();
       toast(`Restored ${count} recipe${count === 1 ? '' : 's'}`);
       renderSettings();
-    } catch { toast("That file isn't a Scraps backup"); }
+    } catch { toast("That file isn't a Recipes backup"); }
   };
   input.click();
 }

@@ -1,4 +1,4 @@
-# Scraps
+# Recipes
 
 A clean, personal recipe box for your iPhone. Save recipes from websites, from photos of cookbook
 pages or handwritten cards, from pasted text, or type them in. Everything is stored on your phone.
@@ -54,7 +54,7 @@ recipe from the page you're looking at:
 5. Tap the **ⓘ** (or the shortcut's settings) and turn on **Show in Share Sheet**.
    Set it to receive **Safari web pages**.
 
-To use it: in Safari, tap **Share → Copy Recipe**, then in Scraps tap **+ → Paste text → Paste
+To use it: in Safari, tap **Share → Copy Recipe**, then in Recipes tap **+ → Paste text → Paste
 from clipboard**.
 
 ### If website imports stop working
@@ -74,7 +74,7 @@ everything back. Nothing personal is stored in this public app repository.
 2. Create a token at **GitHub → Settings → Developer settings → Fine-grained tokens → Generate
    new token**. Repository access: **Only select repositories → scraps-data**. Permissions:
    **Contents → Read and write**. Set the expiration as long as you like.
-3. In Scraps: **Settings → Sync**, enter `your-name/scraps-data` and paste the token.
+3. In Recipes: **Settings → Sync**, enter `your-name/scraps-data` and paste the token.
 
 It syncs when the app opens and after every change. Each recipe is a file in `recipes/`, photos are
 in `photos/`, and GitHub keeps the full history, so even a deleted recipe can be brought back.
