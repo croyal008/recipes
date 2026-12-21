@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.14';
+const VERSION = '1.15';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -86,6 +86,39 @@ function imgSrc(r) {
     return state.urls.get(key);
   }
   return r.imageUrl || '';
+}
+
+// Which part of the photo to show when it's cropped (set with "Adjust framing").
+function focusStyle(f) {
+  return f && Number.isFinite(f.x) && Number.isFinite(f.y) ? ` style="object-position:${f.x}% ${f.y}%"` : '';
+}
+
+// Drag on the photo to choose what shows on the recipe card and the recipe page.
+function openFraming(src, focus, onSave) {
+  let f = { x: focus?.x ?? 50, y: focus?.y ?? 50 };
+  const s = sheet(`<h2 class="sheet-title">Adjust framing</h2>
+    <p class="sheet-text small">Tap or drag on the part of the photo you want to see.</p>
+    <div class="frame-pick" id="framePick"><img src="${esc(src)}" alt="" draggable="false"><span class="frame-dot" id="frameDot"></span></div>
+    <div class="frame-previews">
+      <div><div class="frame-prev card-shape"><img src="${esc(src)}" alt=""></div><span>Card</span></div>
+      <div><div class="frame-prev page-shape"><img src="${esc(src)}" alt=""></div><span>Recipe page</span></div>
+    </div>
+    <div class="sheet-actions"><button class="btn ghost" data-a="center">Center</button><button class="btn primary" data-a="save">Save</button></div>`);
+  const box = $('#framePick', s), dot = $('#frameDot', s), img = $('img', box);
+  const paint = () => {
+    dot.style.left = f.x + '%'; dot.style.top = f.y + '%';
+    $$('.frame-prev img', s).forEach(i => { i.style.objectPosition = `${f.x}% ${f.y}%`; });
+  };
+  const setFrom = (e) => {
+    const r = img.getBoundingClientRect();
+    f = { x: Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100))), y: Math.round(Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100))) };
+    paint();
+  };
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); setFrom(e); });
+  box.addEventListener('pointermove', e => { if (box.hasPointerCapture(e.pointerId)) setFrom(e); });
+  $('[data-a=center]', s).onclick = () => { f = { x: 50, y: 50 }; paint(); };
+  $('[data-a=save]', s).onclick = () => { closeSheets(); onSave(f); };
+  paint();
 }
 
 async function load() {
@@ -190,7 +223,7 @@ function card(r) {
   const meta = [formatMinutes(r.totalTime), r.category].filter(Boolean).join(' · ');
   return `<a class="card" href="#/r/${r.id}">
     <div class="thumb" style="--tint:${tint(r.category || r.title)}">
-      ${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : `<span class="initial">${esc((r.title || '?').trim()[0] || '?')}</span>`}
+      ${src ? `<img src="${esc(src)}" alt="" loading="lazy"${focusStyle(r.imageFocus)}>` : `<span class="initial">${esc((r.title || '?').trim()[0] || '?')}</span>`}
       ${r.favorite ? ribbon('on-card') : ''}
     </div>
     <h3>${esc(r.title || 'Untitled')}</h3>
@@ -359,7 +392,7 @@ function renderRecipe(id) {
   view.className = 'page recipe';
   view.innerHTML = `
     <div class="hero ${src ? '' : 'no-img'}" style="--tint:${tint(r.category || r.title)}">
-      ${src ? `<img src="${esc(src)}" alt="">` : `<span class="initial">${esc((r.title || '?').trim()[0])}</span><button class="add-photo" id="addPhoto">${icon('camera', 'sm')} Add photo</button>`}
+      ${src ? `<img src="${esc(src)}" alt=""${focusStyle(r.imageFocus)}>` : `<span class="initial">${esc((r.title || '?').trim()[0])}</span><button class="add-photo" id="addPhoto">${icon('camera', 'sm')} Add photo</button>`}
       <div class="hero-bar">
         <a class="icon-btn glass" href="#/" aria-label="Back">${icon('back')}</a>
         <div class="row-gap">
@@ -467,6 +500,7 @@ function openRecipeMenu(r) {
     <div class="list">
       <button class="row" data-a="edit"><span>${icon('pen')} Edit recipe</span></button>
       <button class="row" data-a="photo"><span>${icon('camera')} ${imgSrc(r) ? 'Change photo' : 'Add a photo'}</span></button>
+      ${imgSrc(r) ? `<button class="row" data-a="frame"><span>${icon('image')} Adjust photo framing</span></button>` : ''}
       <button class="row" data-a="share"><span>${icon('share')} Share as text</span></button>
       <button class="row danger" data-a="delete"><span>${icon('trash')} Delete recipe</span></button>
     </div>`);
@@ -474,6 +508,11 @@ function openRecipeMenu(r) {
     const a = b.dataset.a;
     if (a === 'edit') go(`#/edit/${r.id}`);
     if (a === 'photo') { closeSheets(); changePhoto(r); }
+    if (a === 'frame') openFraming(imgSrc(r), r.imageFocus, async (f) => {
+      r.imageFocus = f; r.updatedAt = Date.now();
+      await db.put(r); await load(); autoSync();
+      toast('Framing saved'); renderRecipe(r.id);
+    });
     if (a === 'share') { closeSheets(); shareRecipe(r); }
     if (a === 'delete') {
       if (await confirmSheet('Delete this recipe?', `“${r.title}” will be removed from this device.`, 'Delete')) {
@@ -497,6 +536,7 @@ function changePhoto(r) {
     const f = input.files[0]; if (!f) return;
     r.image = await shrinkImage(f, 1400);
     r.imageUrl = '';
+    delete r.imageFocus;
     r.updatedAt = Date.now();
     await db.put(r);
     await load();
@@ -599,6 +639,7 @@ function renderEditor(id) {
   let photo = d.image instanceof Blob ? d.image : null;
   let photoUrl = photo ? URL.createObjectURL(photo) : (d.imageUrl || '');
   let removedPhoto = false;
+  let focus = d.imageFocus || null;
 
   const viaNote = { page: 'Imported from the page. Give it a quick look, then save.', claude: 'Claude read this recipe. Check the amounts, then save.', ocr: 'Read from your photo on this device. Text recognition can mix things up, so tidy anything that looks off.', text: 'Sorted from your text. Check that ingredients and steps landed in the right places.' }[d._via];
 
@@ -612,9 +653,12 @@ function renderEditor(id) {
     ${viaNote ? `<p class="banner">${esc(viaNote)}</p>` : ''}
     <form class="ed" id="ed" autocomplete="off">
       <button type="button" class="photo-pick ${photoUrl ? 'has' : ''}" id="photoPick">
-        ${photoUrl ? `<img src="${esc(photoUrl)}" alt="">` : `${icon('camera')}<span>Take or choose a photo</span>`}
+        ${photoUrl ? `<img src="${esc(photoUrl)}" alt=""${focusStyle(focus)}>` : `${icon('camera')}<span>Take or choose a photo</span>`}
       </button>
-      ${photoUrl ? `<button type="button" class="link-btn small center" id="photoRemove">Remove photo</button>` : ''}
+      <div class="photo-links" id="photoLinks" ${photoUrl ? '' : 'hidden'}>
+        <button type="button" class="link-btn small" id="photoFrame">Adjust framing</button>
+        <button type="button" class="link-btn small" id="photoRemove">Remove photo</button>
+      </div>
 
       <label class="fld"><span>Title</span><input name="title" class="field title-field" value="${esc(d.title)}" placeholder="Grandma's lasagna" required></label>
       <div class="two">
@@ -647,14 +691,21 @@ function renderEditor(id) {
       photo = await shrinkImage(f, 1400);
       photoUrl = URL.createObjectURL(photo);
       removedPhoto = false;
+      focus = null;
       const b = $('#photoPick'); b.classList.add('has'); b.innerHTML = `<img src="${photoUrl}" alt="">`;
+      $('#photoLinks').hidden = false;
     };
     input.click();
   };
   $('#photoRemove')?.addEventListener('click', (e) => {
     photo = null; photoUrl = ''; removedPhoto = true;
+    focus = null;
     const b = $('#photoPick'); b.classList.remove('has'); b.innerHTML = `${icon('camera')}<span>Take or choose a photo</span>`;
-    e.target.remove();
+    $('#photoLinks').hidden = true;
+  });
+  $('#photoFrame').onclick = () => openFraming(photoUrl, focus, (f) => {
+    focus = f;
+    const im = $('#photoPick img'); if (im) im.style.objectPosition = `${f.x}% ${f.y}%`;
   });
 
   $('#save').onclick = async () => {
@@ -689,6 +740,7 @@ function renderEditor(id) {
       updatedAt: now,
     };
     if (r.source && !r.sourceName) { try { r.sourceName = new URL(r.source).hostname.replace(/^www\./, ''); } catch { /* ignore */ } }
+    if (focus) r.imageFocus = focus; else delete r.imageFocus;
     if (photo) { r.image = photo; r.imageUrl = ''; }
     else if (removedPhoto) { delete r.image; r.imageUrl = ''; }
     else if (!existing && d.imageUrl) {
