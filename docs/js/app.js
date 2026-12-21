@@ -5,7 +5,7 @@ import { syncNow, syncEnabled, lastSynced, markDeleted, resetSyncState } from '.
 import { importFromUrl, importFromPhotos, importFromText, downloadImage, shrinkImage, hasClaude, claudeErrorMessage } from './importers.js';
 
 // Shown in Settings and at the bottom of the library, to tell which build is live.
-const VERSION = '1.15';
+const VERSION = '1.16';
 
 // ---------- Helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
